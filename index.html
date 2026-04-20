@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RE to Three Address Code Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 35%, #7e8ba3 70%, #b8c6db 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background Logos */
+        .bg-logos {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .logo {
+            position: absolute;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            opacity: 0.1;
+            user-select: none;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .logo-lex {
+            color: #ffffff;
+            font-size: 4rem;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            opacity: 0.25;
+        }
+
+        .logo-yacc {
+            color: #ffffff;
+            font-size: 3.5rem;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            opacity: 0.25;
+        }
+
+        .logo-1 { top: 5%; left: 3%; animation-delay: 0s; animation-duration: 25s; }
+        .logo-2 { top: 15%; right: 5%; animation-delay: 2s; animation-duration: 22s; }
+        .logo-3 { top: 25%; left: 8%; animation-delay: 4s; animation-duration: 28s; }
+        .logo-4 { top: 35%; right: 10%; animation-delay: 6s; animation-duration: 24s; }
+        .logo-5 { top: 45%; left: 5%; animation-delay: 8s; animation-duration: 26s; }
+        .logo-6 { top: 55%; right: 8%; animation-delay: 10s; animation-duration: 23s; }
+        .logo-7 { top: 65%; left: 12%; animation-delay: 12s; animation-duration: 27s; }
+        .logo-8 { top: 75%; right: 15%; animation-delay: 14s; animation-duration: 25s; }
+        .logo-9 { top: 85%; left: 7%; animation-delay: 16s; animation-duration: 22s; }
+        .logo-10 { top: 95%; right: 12%; animation-delay: 18s; animation-duration: 24s; }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px) translateX(0px) rotate(0deg);
+                opacity: 0.25;
+            }
+            25% {
+                transform: translateY(-30px) translateX(20px) rotate(5deg);
+                opacity: 0.35;
+            }
+            50% {
+                transform: translateY(20px) translateX(-15px) rotate(-3deg);
+                opacity: 0.20;
+            }
+            75% {
+                transform: translateY(-15px) translateX(25px) rotate(2deg);
+                opacity: 0.30;
+            }
+        }
+
+        /* Container needs higher z-index */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 20px auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .input-section {
+            margin-bottom: 40px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            align-items: stretch;
+        }
+
+        .input-wrapper {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.2em;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s ease;
+            background: linear-gradient(white, white) padding-box,
+                        linear-gradient(135deg, #2a5298, #1e3c72) border-box;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 8px 25px rgba(42, 82, 152, 0.3);
+            transform: translateY(-2px);
+        }
+
+        input[type="text"]::placeholder {
+            color: #95a5a6;
+            font-style: italic;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        button {
+            padding: 18px 35px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2a5298 0%, #1e3c72 50%, #0f2027 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(42, 82, 152, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(42, 82, 152, 0.5);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ecf0f1 0%, #bdc3c7 100%);
+            color: #2c3e50;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(135deg, #bdc3c7 0%, #95a5a6 100%);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .output-section {
+            display: block;
+            margin-top: 30px;
+        }
+
+        .output-card {
+            background: rgba(248, 249, 250, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid rgba(233, 236, 239, 0.5);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .output-card h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(90deg, #2a5298, #1e3c72, #0f2027) 1;
+            padding-bottom: 12px;
+            background: linear-gradient(90deg, #2a5298, #1e3c72, #0f2027);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .code-output {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: #ecf0f1;
+            padding: 25px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            line-height: 1.8;
+            min-height: 300px;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            box-shadow: inset 0 4px 15px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .code-output::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .code-output::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .code-output::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #2a5298, #1e3c72);
+            border-radius: 4px;
+        }
+
+        .result-output {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            padding: 18px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-output::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: resultShimmer 2s infinite;
+        }
+
+        @keyframes resultShimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .examples {
+            margin-top: 50px;
+            padding: 35px;
+            background: rgba(248, 249, 250, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(233, 236, 239, 0.5);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .examples h3 {
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 1.4em;
+            background: linear-gradient(90deg, #2a5298, #1e3c72, #0f2027);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .example-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .example-item {
+            background: linear-gradient(135deg, white 0%, #f8f9fa 100%);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(221, 221, 221, 0.5);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .example-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .example-item:hover::before {
+            left: 100%;
+        }
+
+        .example-item:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+
+        .example-item:active {
+            transform: translateY(-2px) scale(0.98);
+        }
+
+        .example-regex {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .example-description {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            header {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 25px;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .button-group {
+                justify-content: stretch;
+            }
+            
+            button {
+                flex: 1;
+            }
+            
+            .example-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Success Animation */
+        @keyframes successPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .success {
+            animation: successPulse 0.5s ease-in-out;
+        }
+
+        .example-regex {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .example-desc {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+        }
+
+        @media (max-width: 768px) {
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .button-group {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background Logos -->
+    <div class="bg-logos">
+        <div class="logo logo-lex logo-1">LEX</div>
+        <div class="logo logo-yacc logo-2">YACC</div>
+        <div class="logo logo-lex logo-3">LEX</div>
+        <div class="logo logo-yacc logo-4">YACC</div>
+        <div class="logo logo-lex logo-5">LEX</div>
+        <div class="logo logo-yacc logo-6">YACC</div>
+        <div class="logo logo-lex logo-7">LEX</div>
+        <div class="logo logo-yacc logo-8">YACC</div>
+        <div class="logo logo-lex logo-9">LEX</div>
+        <div class="logo logo-yacc logo-10">YACC</div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Regular Expression to TAC Converter</h1>
+            <div class="subtitle">Three Address Code Generation for Regular Expressions</div>
+        </header>
+
+        <main class="main-content">
+            <section class="input-section">
+                <div class="input-group">
+                    <div class="input-wrapper">
+                        <label for="regex-input">Regular Expression:</label>
+                        <input type="text" id="regex-input" value="(a+b)*c" placeholder="Enter the expression">
+                    </div>
+                    <div class="button-group">
+                        <button class="btn-primary" onclick="convertRegex()">Convert to TAC</button>
+                        <button class="btn-secondary" onclick="clearAll()">Clear</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="output-section" id="output-section" style="display: none;">
+                <div class="output-card">
+                    <h3>Generated Three Address Code</h3>
+                    <div id="tac-output" class="code-output"></div>
+                    <div id="result-output" class="result-output"></div>
+                </div>
+            </section>
+
+                    </main>
+    </div>
+
+    <script src="regex_parser.js"></script>
+    <script>
+        const generator = new TACGenerator();
+
+        function convertRegex() {
+            const input = document.getElementById('regex-input').value.trim();
+            
+            if (!input) {
+                showError('Please enter a regular expression');
+                return;
+            }
+
+            try {
+                const result = generator.parseRegex(input);
+                displayResult(result, input);
+            } catch (error) {
+                showError(`Error parsing regex: ${error.message}`);
+            }
+        }
+
+        function displayResult(result, regex) {
+            const outputSection = document.getElementById('output-section');
+            const tacOutput = document.getElementById('tac-output');
+            const resultOutput = document.getElementById('result-output');
+
+            outputSection.style.display = 'block';
+
+            // Display TAC code
+            tacOutput.textContent = result.code.length > 0 
+                ? result.code.join('\n') 
+                : 'No TAC generated (empty expression)';
+
+            // Display final result
+            resultOutput.textContent = `Result: ${result.result}`;
+        }
+
+        function showError(message) {
+            const outputSection = document.getElementById('output-section');
+            const tacOutput = document.getElementById('tac-output');
+            
+            outputSection.style.display = 'block';
+            tacOutput.innerHTML = `<div class="error">${message}</div>`;
+            
+            document.getElementById('result-output').textContent = '';
+        }
+
+        function clearAll() {
+            document.getElementById('regex-input').value = '';
+            document.getElementById('output-section').style.display = 'none';
+        }
+
+        function loadExample(regex) {
+            document.getElementById('regex-input').value = regex;
+            convertRegex();
+        }
+
+        // Handle Enter key in input
+        document.getElementById('regex-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                convertRegex();
+            }
+        });
+
+        // Load initial example
+        window.addEventListener('load', function() {
+            convertRegex();
+        });
+    </script>
+</body>
+</html>
